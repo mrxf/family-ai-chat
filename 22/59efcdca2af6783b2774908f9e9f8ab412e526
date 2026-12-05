@@ -1,0 +1,19 @@
+server/internal/memory/sleep_test.go
+  s_4fc492d907bd94::t_4871678c8a2270 252-254
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.1",
+  "base_commit_sha": "2259efcdca2af6783b2774908f9e9f8ab412e526",
+  "prompts": {},
+  "sessions": {
+    "s_4fc492d907bd94": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7a6387e7-7bb4-44c1-be50-5b47b776d9df",
+        "model": "unknown"
+      },
+      "human_author": "zhangshuyuan <zhangshuyuan@kingsoft.com>"
+    }
+  }
+}
