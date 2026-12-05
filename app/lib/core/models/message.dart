@@ -135,7 +135,7 @@ class WebSource {
 class MessageComponent {
   final String id;
   final String entityId;
-  final String kind; // 'weather' | 'todo' | 'feed' | 'chart' | 'quiz' | 'metrics' | 'ask_user' | 'app_action'
+  final String kind; // 'weather' | 'todo' | 'feed' | 'chart' | 'quiz' | 'metrics' | 'ask_user' | 'app_action' | 'consult'
   final int pos; // rune offset in Message.content
   final int version;
   final int latestVersion;

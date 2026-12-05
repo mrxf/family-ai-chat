@@ -338,6 +338,7 @@ class Api {
     QuotedComponent? quotedComponent,
     String? editOf,
     bool think = false,
+    bool consult = false,
     bool isPrivate = false,
   }) async {
     final d = await _req('POST', '/api/chat', body: {
@@ -350,6 +351,7 @@ class Api {
       if (quotedComponent != null) 'quoted_component': quotedComponent.toRequestRef(),
       'edit_of': ?editOf,
       'think': think,
+      if (consult) 'consult': true,
       if (isPrivate) 'private': true,
     });
     return SendResult.fromJson((d as Map).cast());

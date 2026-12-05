@@ -320,8 +320,22 @@ class ComposerState extends ConsumerState<Composer> {
                 ),
                 if (model?.think == true) ...[
                   const SizedBox(width: 6),
-                  _ThinkChip(on: chat.think, onTap: () => ref.read(chatProvider.notifier).setThink(!chat.think)),
+                  _ToggleChip(
+                    on: chat.think,
+                    icon: chat.think ? AppIcons.thinkOn : AppIcons.thinkOff,
+                    label: '深度思考',
+                    tooltip: chat.think ? '关闭深度思考' : '开启深度思考',
+                    onTap: () => ref.read(chatProvider.notifier).setThink(!chat.think),
+                  ),
                 ],
+                const SizedBox(width: 6),
+                _ToggleChip(
+                  on: chat.consult,
+                  icon: AppIcons.family,
+                  label: '会诊',
+                  tooltip: chat.consult ? '取消专家会诊' : '专家会诊：请几位顶级模型分别出意见，再汇总成方案（仅对下一条消息生效）',
+                  onTap: () => ref.read(chatProvider.notifier).setConsult(!chat.consult),
+                ),
                 const Spacer(),
                 if (showMic) ...[
                   VoiceButton(onText: _sendVoice),
@@ -368,30 +382,36 @@ class _ToolButton extends StatelessWidget {
   }
 }
 
-class _ThinkChip extends StatelessWidget {
-  const _ThinkChip({required this.on, required this.onTap});
+/// Pill toggle in the composer toolbar (deep thinking, expert consult).
+class _ToggleChip extends StatelessWidget {
+  const _ToggleChip({required this.on, required this.icon, required this.label, required this.tooltip, required this.onTap});
   final bool on;
+  final IconData icon;
+  final String label, tooltip;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
-    return Pressable(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        height: 40,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: on ? p.accentSoft : p.surfaceAlt,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: on ? p.accent.withValues(alpha: 0.6) : Colors.transparent),
+    return Tooltip(
+      message: tooltip,
+      child: Pressable(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          height: 40,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: on ? p.accentSoft : p.surfaceAlt,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: on ? p.accent.withValues(alpha: 0.6) : Colors.transparent),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            AppIcon(icon, size: 18, color: on ? p.accent : p.muted),
+            const SizedBox(width: 5),
+            Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: on ? p.accent : p.muted)),
+          ]),
         ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          AppIcon(on ? AppIcons.thinkOn : AppIcons.thinkOff, size: 18, color: on ? p.accent : p.muted),
-          const SizedBox(width: 5),
-          Text('深度思考', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: on ? p.accent : p.muted)),
-        ]),
       ),
     );
   }

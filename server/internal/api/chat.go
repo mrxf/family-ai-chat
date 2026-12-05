@@ -494,6 +494,7 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request) {
 		EditOf          string                  `json:"edit_of"`
 		Think           bool                    `json:"think"`
 		Private         bool                    `json:"private"`
+		Consult         bool                    `json:"consult"`
 	}
 	if !decode(w, r, &in) {
 		return
@@ -509,7 +510,7 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request) {
 	res, err := s.Chat.Send(r.Context(), currentUser(r), chat.SendInput{
 		ConversationID: in.ConversationID, AssistantID: in.AssistantID, ModelID: in.ModelID,
 		ClientContext: in.ClientContext, Content: in.Content, Attachments: in.Attachments, QuotedComponent: in.QuotedComponent,
-		EditOf: in.EditOf, Think: in.Think, Private: in.Private,
+		EditOf: in.EditOf, Think: in.Think, Private: in.Private, Consult: in.Consult,
 	})
 	if err != nil {
 		s.writeStoreErr(w, r, err)

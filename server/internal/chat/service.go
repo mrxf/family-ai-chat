@@ -83,6 +83,9 @@ type Service struct {
 
 	suggestMu      sync.Mutex
 	suggestRunning map[string]bool
+
+	consultMu   sync.Mutex
+	consultUsed map[string]consultQuota // user id -> consults used today (daily limit)
 }
 
 func NewService(st *store.Store, dataDir string, log *slog.Logger) *Service {
@@ -107,6 +110,7 @@ func NewService(st *store.Store, dataDir string, log *slog.Logger) *Service {
 		svc.buildAskUserSkill(),
 		svc.buildAppControlSkill(),
 		svc.buildAppGuideSkill(),
+		svc.buildConsultSkill(),
 	)
 	svc.Automation = NewAutomationWorker(svc)
 	return svc
@@ -131,6 +135,7 @@ type SendInput struct {
 	EditOf          string             // replace this user message and everything after it
 	Think           bool               // deep thinking mode
 	Private         bool               // ephemeral / private chat (no history, no memory, immediate file cleanup)
+	Consult         bool               // family switched expert consult on for this message
 }
 
 type SendResult struct {
@@ -409,6 +414,7 @@ func (s *Service) startRun(user *store.User, convOrig *store.Conversation, asst 
 		if len(inputs) > 0 {
 			turn.clientCtx = inputs[0].ClientContext
 			turn.quotedComponent = inputs[0].QuotedComponent
+			turn.consultForced = inputs[0].Consult
 		}
 
 		autoEscalated := false
@@ -470,6 +476,15 @@ func (s *Service) startRun(user *store.User, convOrig *store.Conversation, asst 
 			run.setModelID(id)
 		}
 
+		if turn.consultForced {
+			if lm, lp := s.consultLead(ctx); lm != nil && lm.ID != model.ID {
+				model, provider = lm, lp
+				id := model.ID
+				msg.ModelID = &id
+				run.setModelID(id)
+			}
+		}
+
 		if needTitle {
 			go s.generateTitle(conv.ID, user.ID, model, provider, run)
 		}
@@ -522,6 +537,10 @@ func (s *Service) startRun(user *store.User, convOrig *store.Conversation, asst 
 		}
 		req, err := s.buildRequestWithOpts(ctx, user, conv, asst.ID, model, ts, buildOpts{autoEscalated: autoEscalated})
 		tools := req.tools
+		if err == nil && turn.consultForced && len(tools) > 0 {
+			tools = appendUniqueTools(tools, consultExpertsTool)
+			req.Messages[0].Content += consultForcedNote
+		}
 		turn.foldedBeforeID = req.foldedBeforeID
 		run.setActivity("")
 		if err == nil && req.recalled && !conv.IsShared {

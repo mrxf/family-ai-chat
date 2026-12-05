@@ -77,6 +77,7 @@ class _PrivateTestApi extends Api {
     QuotedComponent? quotedComponent,
     String? editOf,
     bool think = false,
+    bool consult = false,
     bool isPrivate = false,
   }) async {
     sent.add((content: content, isPrivate: isPrivate, conversationId: conversationId));

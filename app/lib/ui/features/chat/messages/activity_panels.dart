@@ -155,6 +155,7 @@ class _TaskAndSourcesPanelState extends State<TaskAndSourcesPanel> {
         'component' => AppIcons.cards,
         'ask_user' => AppIcons.question,
         'skill' => AppIcons.sparkles,
+        'consult' => AppIcons.family,
         _ => AppIcons.sparkles,
       };
 
@@ -191,6 +192,11 @@ class _TaskAndSourcesPanelState extends State<TaskAndSourcesPanel> {
     final lastAskUser = widget.steps.where((s) => s.kind == 'ask_user').lastOrNull;
     final lastComp = widget.steps.where((s) => s.kind == 'component').lastOrNull;
     final lastSkill = widget.steps.where((s) => s.kind == 'skill').lastOrNull;
+    final consulted = widget.steps.where((s) => s.kind == 'consult').toList();
+    if (consulted.isNotEmpty) {
+      final ok = consulted.where((s) => s.status == 'done').length;
+      return '已请 $ok 位专家会诊';
+    }
     if (widget.sources.isNotEmpty) {
       final prefix = hadHistory && hadMemory
           ? '已翻看记录与记忆 · '
@@ -234,8 +240,11 @@ class _TaskAndSourcesPanelState extends State<TaskAndSourcesPanel> {
     final hasAskUser = widget.steps.any((s) => s.kind == 'ask_user');
     final hasComponent = widget.steps.any((s) => s.kind == 'component');
     final hasSkill = widget.steps.any((s) => s.kind == 'skill');
+    final hasConsult = widget.steps.any((s) => s.kind == 'consult');
     final onlyHistory = !hasWeb && !hasSchedule && !hasAskUser && !hasComponent && !hasSkill && widget.steps.isNotEmpty && widget.steps.every((s) => s.kind == 'history');
-    final headerIcon = hasWeb
+    final headerIcon = hasConsult
+        ? AppIcons.family
+        : hasWeb
         ? AppIcons.globe
         : hasSchedule
             ? AppIcons.calendar

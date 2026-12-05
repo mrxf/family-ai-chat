@@ -10,3 +10,4 @@ export 'chart_card.dart';
 export 'quiz_card.dart';
 export 'metrics_card.dart';
 export 'ask_user_card.dart';
+export 'consult_card.dart';

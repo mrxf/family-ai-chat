@@ -296,4 +296,7 @@ type toolTurn struct {
 	seenSourceURL        map[string]int
 	postActivity         string
 	cost                 float64
+	consultForced        bool // family switched consult on: tool injected without the skill round trip
+	consultCalls         int
+	consult              *consultSession // this turn's panel, kept for an optional cross-review round
 }

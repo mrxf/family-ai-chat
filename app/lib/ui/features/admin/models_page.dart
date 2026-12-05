@@ -14,6 +14,7 @@ import '../../theme/theme.dart';
 import '../../widgets/base_widgets.dart';
 import '../../widgets/sheets.dart';
 import 'admin_common.dart';
+import 'consult_settings_section.dart';
 import 'model_edit_page.dart';
 import 'provider_pages.dart';
 
@@ -261,6 +262,7 @@ class _Body extends ConsumerWidget {
       SliverPadding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 44),
         sliver: SliverList.list(children: [
+          ConsultSettingsSection(catalog: c),
           SectionHeader(
             '画图',
             subtitle: images.isEmpty

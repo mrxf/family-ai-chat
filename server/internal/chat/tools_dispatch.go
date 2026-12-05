@@ -114,6 +114,14 @@ func (s *Service) runTools(ctx context.Context, t *toolTurn, calls []llm.ToolCal
 			usedReadTool = true
 			results[i] = s.execWebSearchCall(ctx, t, call.Arguments)
 
+		case consultExpertsTool.Name:
+			usedReadTool = true
+			results[i] = s.execConsultCall(ctx, t, call.Arguments)
+
+		case consultFollowupTool.Name:
+			usedReadTool = true
+			results[i] = s.execConsultFollowup(ctx, t, call.Arguments)
+
 		case webFetchTool.Name:
 			usedReadTool = true
 			results[i] = s.execWebFetchCall(ctx, t, call.Arguments)

@@ -24,6 +24,7 @@ import '../features/automations/scheduled_tasks_page.dart';
 import '../features/memories/memories_page.dart';
 import '../features/schedules/schedules_page.dart';
 import '../theme/theme.dart';
+import '../widgets/base_widgets.dart';
 import 'desktop_page_header.dart';
 import 'desktop_settings_panes.dart';
 import 'desktop_settings_sidebar.dart';
@@ -140,6 +141,11 @@ class _DesktopHomeLayoutState extends ConsumerState<DesktopHomeLayout> {
         },
         key(LogicalKeyboardKey.keyK): _search,
         key(LogicalKeyboardKey.comma): () => ref.read(desktopNavProvider.notifier).toggleSettings(),
+        SingleActivator(LogicalKeyboardKey.keyE, meta: cmd, control: !cmd, shift: true): () {
+          final chat = ref.read(chatProvider);
+          ref.read(chatProvider.notifier).setConsult(!chat.consult);
+          if (mounted) showToast(context, chat.consult ? '已取消专家会诊' : '下一条消息将请专家会诊');
+        },
         const SingleActivator(LogicalKeyboardKey.escape): _handleEscape,
       },
       // Keeps the shortcuts live when nothing else holds focus.

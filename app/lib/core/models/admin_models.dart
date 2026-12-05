@@ -248,6 +248,15 @@ class ModelSettings {
   final String autoModelId, autoRouterKind;
   /// Pictures per family member per day; 0 = no limit.
   final int imageDailyLimit;
+
+  /// Expert consult: chairing model ('' = strongest Claude), panel in order ([] = automatic),
+  /// and consults per member per day (0 = no limit).
+  final String consultLeadModelId;
+  final List<String> consultExpertModelIds;
+  final int consultDailyLimit;
+
+  /// Second round when the panel disagrees; on unless the admin switched it off.
+  final bool consultCrossReview;
   final int memoryActiveCount, memoryEmbeddedCount, memoryKeywordsPending;
   const ModelSettings({
     this.defaultModelId = '',
@@ -261,6 +270,10 @@ class ModelSettings {
     this.autoModelId = '',
     this.autoRouterKind = 'llm',
     this.imageDailyLimit = 0,
+    this.consultLeadModelId = '',
+    this.consultExpertModelIds = const [],
+    this.consultDailyLimit = 20,
+    this.consultCrossReview = true,
     this.memoryActiveCount = 0,
     this.memoryEmbeddedCount = 0,
     this.memoryKeywordsPending = 0,
@@ -279,6 +292,13 @@ class ModelSettings {
       autoModelId: _str(j['auto_model_id']),
       autoRouterKind: rk.isEmpty ? 'llm' : rk,
       imageDailyLimit: int.tryParse(_str(j['image_daily_limit'])) ?? 0,
+      consultLeadModelId: _str(j['consult_lead_model_id']),
+      consultExpertModelIds: [
+        for (final id in _str(j['consult_expert_model_ids']).split(','))
+          if (id.trim().isNotEmpty) id.trim(),
+      ],
+      consultDailyLimit: int.tryParse(_str(j['consult_daily_limit'])) ?? 20,
+      consultCrossReview: _str(j['consult_cross_review']) != '0',
       memoryActiveCount: int.tryParse(_str(j['memory_active_count'])) ?? 0,
       memoryEmbeddedCount: int.tryParse(_str(j['memory_embedded_count'])) ?? 0,
       memoryKeywordsPending: int.tryParse(_str(j['memory_keywords_pending'])) ?? 0,

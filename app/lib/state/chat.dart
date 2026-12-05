@@ -332,6 +332,7 @@ class ChatController extends Notifier<ChatState> {
     );
   }
   void setThink(bool v) => state = state.copyWith(think: v);
+  void setConsult(bool v) => state = state.copyWith(consult: v);
 
   // ---------------- sending ----------------
 
@@ -345,6 +346,7 @@ class ChatController extends Notifier<ChatState> {
     final assistantId = convId == null ? state.assistantId : null;
     final modelId = state.modelId;
     final think = state.think;
+    final consult = state.consult;
     final isPrivate = state.isPrivate;
     final quoted = editOf == null ? state.pendingQuote : null;
     final original = (messages: state.messages, anchor: state.anchor);
@@ -372,7 +374,7 @@ class ChatController extends Notifier<ChatState> {
       if (i >= 0) base = base.sublist(0, i);
     }
     live.value = LiveText('', '', activity: images.isNotEmpty ? '正在上传图片…' : '正在发送…', activitySince: DateTime.now());
-    state = state.copyWith(messages: [...base, localUser, localAsst], anchor: base.length, activeId: localAsst.id, pendingQuote: null);
+    state = state.copyWith(messages: [...base, localUser, localAsst], anchor: base.length, activeId: localAsst.id, pendingQuote: null, consult: false);
     bool current() => nav == _nav && state.activeId == localAsst.id;
 
     try {
@@ -392,6 +394,7 @@ class ChatController extends Notifier<ChatState> {
         quotedComponent: quoted,
         editOf: editOf,
         think: think,
+        consult: consult,
         isPrivate: isPrivate,
       );
       if (op.stopRequested) unawaited(api.cancel(res.assistant.id).catchError((_) {}));

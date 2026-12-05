@@ -86,6 +86,7 @@ class _ShareTestApi extends Api {
     QuotedComponent? quotedComponent,
     String? editOf,
     bool think = false,
+    bool consult = false,
     bool isPrivate = false,
   }) async {
     sent.add((

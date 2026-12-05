@@ -43,6 +43,12 @@ var Topics = []Topic{
 		File:    "docs/chat.md",
 	},
 	{
+		Key:     "consult",
+		Title:   "专家会诊",
+		Summary: "「会诊」按钮与电脑端快捷键、小暖主动建议会诊、几位专家的分工、汇总结构、分歧时交叉质询、专家原文卡片（手机折叠/电脑并排）、每日次数与隐私说明",
+		File:    "docs/consult.md",
+	},
+	{
 		Key:     "privacy_and_share",
 		Title:   "隐私对话、分享对话与外部应用分享",
 		Summary: "开启/退出隐私对话及限制、共享给家人多人协作、分享短口令（30天有效）、生成长图海报、共享与分享管理、Android 从外部 App 分享进来",

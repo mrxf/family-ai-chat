@@ -53,6 +53,18 @@ func componentNoteWithMessageID(messageID string, comps []store.MessageComponent
 					parts = append(parts, fmt.Sprintf("天气卡「%s %s」%s", d.Location, d.Condition, ref))
 				}
 			}
+		case consultComponentKind:
+			// The synthesis is already in the reply text; naming the panel is enough for follow-ups.
+			var d consultCardData
+			if json.Unmarshal(c.Data, &d) == nil && len(d.Experts) > 0 {
+				names := make([]string, 0, len(d.Experts))
+				for _, e := range d.Experts {
+					if e.Status == "done" {
+						names = append(names, e.Model+"（"+e.Role+"）")
+					}
+				}
+				parts = append(parts, "专家会诊意见卡："+strings.Join(names, "、"))
+			}
 		case "todo":
 			var d todoCardData
 			var st todoCardState

@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -134,6 +135,7 @@ var settingKeys = []string{
 	"auto_enabled", "auto_model_id", "auto_router_kind", "auto_dynamic",
 	"default_model_id", "fallback_model_id", "title_model_id",
 	"image_model_id", "image_daily_limit", "memory_model_id", "embedding_model_id",
+	chat.SettingConsultLeadModel, chat.SettingConsultExpertModels, chat.SettingConsultDailyLimit, chat.SettingConsultCrossReview,
 }
 
 func normalizeBoolSetting(v string) (string, bool) {
@@ -155,6 +157,12 @@ func (s *Server) adminGetSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	if out[chat.SettingAutoRouterKind] == "" {
 		out[chat.SettingAutoRouterKind] = chat.RouterKindLLM
+	}
+	if out[chat.SettingConsultCrossReview] != "0" {
+		out[chat.SettingConsultCrossReview] = "1"
+	}
+	if out[chat.SettingConsultDailyLimit] == "" {
+		out[chat.SettingConsultDailyLimit] = strconv.Itoa(chat.ConsultDefaultDailyCap)
 	}
 	if st, err := s.Store.MemoryStats(r.Context(), out["embedding_model_id"]); err == nil {
 		out["memory_active_count"] = strconv.Itoa(st.Active)
@@ -209,6 +217,39 @@ func (s *Server) adminPutSettings(w http.ResponseWriter, r *http.Request) {
 			} else if n == 0 {
 				v = ""
 			}
+		case chat.SettingConsultDailyLimit:
+			// Unlike pictures, 0 is stored explicitly: empty means the built-in default, not "no limit".
+			if n, err := strconv.Atoi(v); err != nil || n < 0 || n > 10000 {
+				writeErr(w, 400, "bad_limit", "每天的会诊次数要填 0 到 10000 之间的整数（0 表示不限）")
+				return
+			} else {
+				v = strconv.Itoa(n)
+			}
+		case chat.SettingConsultCrossReview:
+			// Stored explicitly as "1"/"0" because unset means on, unlike the other switches.
+			norm, valid := normalizeBoolSetting(v)
+			if !valid {
+				writeErr(w, 400, "bad_setting", "开关参数不正确")
+				return
+			}
+			v = "0"
+			if norm == "1" {
+				v = "1"
+			}
+		case chat.SettingConsultExpertModels:
+			ids := chat.ParseConsultExpertIDs(v)
+			if len(ids) > 0 && (len(ids) < chat.ConsultMinExperts || len(ids) > chat.ConsultMaxExperts) {
+				writeErr(w, 400, "bad_experts", fmt.Sprintf("会诊专家要选 %d 到 %d 个模型（不选则自动挑选）", chat.ConsultMinExperts, chat.ConsultMaxExperts))
+				return
+			}
+			for _, id := range ids {
+				m, err := s.Store.GetModel(ctx, id)
+				if err != nil || m.Kind != store.KindChat {
+					writeErr(w, 400, "bad_model", "会诊专家只能选聊天模型")
+					return
+				}
+			}
+			v = strings.Join(ids, ",")
 		case "default_model_id":
 			if v == "" {
 				writeErr(w, 400, "bad_model", "全家默认模型不能为空")

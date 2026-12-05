@@ -118,6 +118,10 @@ class ChatState {
   /// Concrete model ID currently chosen by Auto mode (or last answered turn) in this conversation.
   final String? resolvedModelId;
   final bool think;
+
+  /// Expert consult for the next message only: it costs several models' worth of tokens,
+  /// so it switches itself off once sent instead of sticking like [think].
+  final bool consult;
   final bool isPrivate;
   final bool isShared;
   final List<Message> messages;
@@ -147,6 +151,7 @@ class ChatState {
     this.modelId,
     this.resolvedModelId,
     this.think = false,
+    this.consult = false,
     this.isPrivate = false,
     this.isShared = false,
     this.messages = const [],
@@ -182,6 +187,7 @@ class ChatState {
     Object? modelId = _keep,
     Object? resolvedModelId = _keep,
     bool? think,
+    bool? consult,
     bool? isPrivate,
     bool? isShared,
     List<Message>? messages,
@@ -203,6 +209,7 @@ class ChatState {
         modelId: modelId == _keep ? this.modelId : modelId as String?,
         resolvedModelId: resolvedModelId == _keep ? this.resolvedModelId : resolvedModelId as String?,
         think: think ?? this.think,
+        consult: consult ?? this.consult,
         isPrivate: isPrivate ?? this.isPrivate,
         isShared: isShared ?? this.isShared,
         messages: messages ?? this.messages,

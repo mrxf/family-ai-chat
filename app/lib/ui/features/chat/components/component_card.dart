@@ -4,6 +4,7 @@ import '../../../../core/models/models.dart';
 import '../app_action_card.dart';
 import 'ask_user_card.dart';
 import 'chart_card.dart';
+import 'consult_card.dart';
 import 'feed_card.dart';
 import 'metrics_card.dart';
 import 'quiz_card.dart';
@@ -37,6 +38,7 @@ class ChatComponentCard extends StatelessWidget {
       'chart' => ChartCard(component: component),
       'quiz' => QuizCard(messageId: messageId, component: component, onStateChanged: onStateChanged),
       'metrics' => MetricsCard(component: component),
+      'consult' => ConsultCard(component: component),
       'ask_user' => AskUserCard(
           messageId: messageId,
           component: component,
