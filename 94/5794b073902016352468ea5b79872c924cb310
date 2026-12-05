@@ -1,0 +1,89 @@
+app/lib/core/api.dart
+  s_4fc492d907bd94::t_64f2e1e3228872 341,354
+app/lib/core/models/message.dart
+  s_4fc492d907bd94::t_2f499c79ed7935 138
+app/lib/state/chat.dart
+  s_4fc492d907bd94::t_9ded576c4e3bdb 335,349,377,397
+app/lib/state/chat_state.dart
+  s_4fc492d907bd94::t_cfeadd9dab0235 121-124,154,190,212
+app/lib/ui/desktop/desktop_home_layout.dart
+  s_4fc492d907bd94::t_9eeac59590d2c0 27,144-148
+app/lib/ui/features/admin/models_page.dart
+  s_4fc492d907bd94::t_29f4191f16975d 17,265
+app/lib/ui/features/chat/components/chat_components.dart
+  s_4fc492d907bd94::t_8850a71d0115e4 13
+app/lib/ui/features/chat/components/component_card.dart
+  s_4fc492d907bd94::t_3f9483859c237c 7,41
+app/lib/ui/features/chat/composer/composer.dart
+  s_4fc492d907bd94::t_6cf66ea37c7e10 323-329,331-338,385-387,389-390,396-413
+app/lib/ui/features/chat/messages/activity_panels.dart
+  s_4fc492d907bd94::t_813b776e345410 158,195-199,243,245-247
+app/test/adaptive_layout_test.dart
+  s_4fc492d907bd94::t_9721e45360db76 83
+app/test/auto_mode_test.dart
+  s_4fc492d907bd94::t_c1555ea527e720 74
+app/test/incoming_share_test.dart
+  s_4fc492d907bd94::t_c4bf7f941a9547 89
+app/test/private_chat_test.dart
+  s_4fc492d907bd94::t_e937d2c2c4c3ac 80
+app/test/share_chat_test.dart
+  s_4fc492d907bd94::t_b9f05a07d8f4c5 62
+server/internal/api/chat.go
+  s_4fc492d907bd94::t_c7b23c009963b9 497,513
+server/internal/chat/guide/docs/chat.md
+  s_4fc492d907bd94::t_6a82139d10a1db 13
+server/internal/chat/guide/docs/overview.md
+  s_4fc492d907bd94::t_a4d8ad7ff60ae9 11-17
+server/internal/chat/guide/docs/settings_and_shortcuts.md
+  s_4fc492d907bd94::t_08b9dd062de59a 17
+server/internal/chat/service.go
+  s_4fc492d907bd94::t_6554084b467984 86-88,113,138,417,479-487,540-543
+server/internal/chat/tools_components_note.go
+  s_4fc492d907bd94::t_a34013eca57979 56-67
+app/lib/core/models/admin_models.dart
+  s_4fc492d907bd94::t_356a686fff6e2d 251-259,273-276,295-301
+app/lib/ui/features/admin/consult_settings_section.dart
+  s_4fc492d907bd94::t_7031ca81b932ee 1-250
+app/lib/ui/features/chat/components/consult_card.dart
+  s_4fc492d907bd94::t_bb7a65f260d707 1-300
+app/test/consult_admin_test.dart
+  s_4fc492d907bd94::t_08064f1a428f3d 1-64
+app/test/consult_test.dart
+  s_4fc492d907bd94::t_47070d83282562 1-196
+server/internal/api/admin.go
+  s_4fc492d907bd94::t_bf329bfa67a847 5,138,161-166,220-252
+server/internal/api/consult_settings_test.go
+  s_4fc492d907bd94::t_08610967fcbc08 1-49
+server/internal/chat/consult.go
+  s_4fc492d907bd94::t_3efd28dc3c495b 1-331
+server/internal/chat/consult_followup.go
+  s_4fc492d907bd94::t_2aa845e47fabc6 1-202
+server/internal/chat/consult_panel.go
+  s_4fc492d907bd94::t_ef24272940bc01 1-186
+server/internal/chat/consult_test.go
+  s_4fc492d907bd94::t_ddf85ebdda6440 1-358
+server/internal/chat/guide/docs/consult.md
+  s_4fc492d907bd94::t_699387440dae5c 1-37
+server/internal/chat/guide/guide.go
+  s_4fc492d907bd94::t_ff493b5a4196d9 45-50
+server/internal/chat/tools.go
+  s_4fc492d907bd94::t_a89e4202e36e9c 299-301
+server/internal/chat/tools_dispatch.go
+  s_4fc492d907bd94::t_1a2fcf2cc8424b 117-124
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.1",
+  "base_commit_sha": "945794b073902016352468ea5b79872c924cb310",
+  "prompts": {},
+  "sessions": {
+    "s_4fc492d907bd94": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7a6387e7-7bb4-44c1-be50-5b47b776d9df",
+        "model": "unknown"
+      },
+      "human_author": "zhangshuyuan <zhangshuyuan@kingsoft.com>"
+    }
+  }
+}
