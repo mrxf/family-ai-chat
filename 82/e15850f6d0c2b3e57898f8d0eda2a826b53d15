@@ -1,0 +1,19 @@
+app/pubspec.yaml
+  s_4fc492d907bd94::t_e7604c7556aa99 19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.1",
+  "base_commit_sha": "82e15850f6d0c2b3e57898f8d0eda2a826b53d15",
+  "prompts": {},
+  "sessions": {
+    "s_4fc492d907bd94": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7a6387e7-7bb4-44c1-be50-5b47b776d9df",
+        "model": "unknown"
+      },
+      "human_author": "zhangshuyuan <zhangshuyuan@kingsoft.com>"
+    }
+  }
+}
