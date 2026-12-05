@@ -249,7 +249,9 @@ func TestNightlySleepConsolidationFourStagesAndSafetyInvariants(t *testing.T) {
 	expUntil := now - 5*dayMs
 	ongoingEv := now - 25*dayMs
 	expiredOngoing := &store.Memory{UserID: u.ID, Category: "ongoing", Content: "用户近期正在给小狗换低敏狗粮", Pinned: true, ValidUntil: &expUntil, EventAt: ongoingEv, CreatedAt: ongoingEv}
-	activeUntil := now + 10*dayMs
+	// Anchored to the real clock: the sleep pass runs at max(now, store.Now()), so a fixed date would
+	// let this "still valid" item expire once the calendar passes now + 10d + grace.
+	activeUntil := max(now, store.Now()) + 10*dayMs
 	activeOngoing := &store.Memory{UserID: u.ID, Category: "ongoing", Content: "2026年11月用户在准备去三亚过冬", Pinned: true, ValidUntil: &activeUntil, EventAt: now - 3*dayMs, CreatedAt: now - 3*dayMs}
 
 	// Stage 2 fixtures: 9 raw episodes from ~45 days ago (2026-10), >= SleepCompressMinBatch (8).
