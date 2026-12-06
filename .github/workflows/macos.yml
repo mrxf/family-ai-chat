@@ -48,6 +48,7 @@ jobs:
   build:
     name: Build DMG
     runs-on: macos-latest
+    timeout-minutes: 70
     concurrency:
       group: macos-${{ github.workflow }}-${{ github.ref }}
       cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
@@ -153,10 +154,25 @@ jobs:
             codesign --force --timestamp --sign "$IDENTITY" "$DMG"
             if [[ -n "$ASC_KEY_P8" ]]; then
               echo "$ASC_KEY_P8" | base64 -d > "$RUNNER_TEMP/AuthKey.p8"
-              xcrun notarytool submit "$DMG" --key "$RUNNER_TEMP/AuthKey.p8" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" --wait --timeout 30m --output-format json | tee "$RUNNER_TEMP/notary.json"
+              AUTH=(--key "$RUNNER_TEMP/AuthKey.p8" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID")
+              # 不用 --wait：它排队期间没有任何输出，超时也不可靠（新账号首次公证可能排队数小时）。自己轮询，日志里能看到进度和提交 ID
+              SUB=$(xcrun notarytool submit "$DMG" "${AUTH[@]}" --output-format json | tee /dev/stderr | jq -r .id)
+              [[ -n "$SUB" && "$SUB" != null ]] || { echo "::error::提交公证失败"; exit 1; }
+              echo "公证提交 ID：$SUB"
+              STATUS="In Progress"
+              for i in $(seq 1 80); do
+                STATUS=$(xcrun notarytool info "$SUB" "${AUTH[@]}" --output-format json | jq -r .status) || STATUS="In Progress"
+                echo "$(date '+%H:%M:%S') $STATUS"
+                [[ "$STATUS" == "In Progress" ]] || break
+                sleep 30
+              done
+              if [[ "$STATUS" != "Accepted" ]]; then
+                xcrun notarytool log "$SUB" "${AUTH[@]}" || true
+                rm "$RUNNER_TEMP/AuthKey.p8"
+                echo "::error::公证没通过（$STATUS），提交 ID $SUB，可稍后用 xcrun notarytool info/log 查询"
+                exit 1
+              fi
               rm "$RUNNER_TEMP/AuthKey.p8"
-              STATUS=$(jq -r .status "$RUNNER_TEMP/notary.json")
-              [[ "$STATUS" == "Accepted" ]] || { echo "::error::公证没通过（$STATUS），用 xcrun notarytool log <id> 看原因"; exit 1; }
               xcrun stapler staple "$DMG"
               spctl -a -t open --context context:primary-signature -v "$DMG"
               SIGNING="Developer ID 签名、已公证"
