@@ -1,0 +1,21 @@
+.github/workflows/release.yml
+  s_ca74700213f390::t_97b02c7049da43 1,66-74,171,220,229-230
+.github/workflows/macos.yml
+  s_ca74700213f390::t_b40ac1e85c11cc 1-214
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.1",
+  "base_commit_sha": "a8b89184f061a7f239d72fdaf89086232a942126",
+  "prompts": {},
+  "sessions": {
+    "s_ca74700213f390": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b04537ef-eb45-4d31-8eee-51dd1720b41a",
+        "model": "unknown"
+      },
+      "human_author": "zhangshuyuan <zhangshuyuan@kingsoft.com>"
+    }
+  }
+}
