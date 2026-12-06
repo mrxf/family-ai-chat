@@ -54,6 +54,7 @@ jobs:
       cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
     outputs:
       name: ${{ steps.ver.outputs.name }}
+      signing: ${{ steps.package.outputs.signing }}
     defaults:
       run:
         working-directory: app
@@ -124,6 +125,7 @@ jobs:
 
       # 公证要求 hardened runtime + 可信时间戳；工程里是 ad-hoc 签名，这里由内向外重签一遍
       - name: Package
+        id: package
         shell: bash
         env:
           IDENTITY: ${{ steps.sign.outputs.identity }}
@@ -180,7 +182,7 @@ jobs:
               echo "::warning::没有配置 ASC_KEY_* Secrets，跳过公证"
             fi
           fi
-          echo "SIGNING=$SIGNING" >> "$GITHUB_ENV"
+          echo "signing=$SIGNING" >> "$GITHUB_OUTPUT"
           {
             echo "## macOS ${NAME}"
             echo
@@ -213,6 +215,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           NAME: ${{ needs.build.outputs.name }}
+          SIGNING: ${{ needs.build.outputs.signing }}
         run: |
           (cd out && sha256sum * > SHA256SUMS.txt)
           cat > notes.md <<EOF
@@ -220,8 +223,7 @@ jobs:
 
           下载 \`XiaoNuan_${NAME}_macOS.dmg\`，打开后把「XiaoNuan」拖进「应用程序」。支持 Apple 芯片和 Intel，macOS 11 及以上。
 
-          没有经过 Apple 公证，第一次打开会提示无法验证开发者：在「应用程序」里右键 XiaoNuan →「打开」→「打开」；
-          或在终端执行 \`xattr -dr com.apple.quarantine /Applications/XiaoNuan.app\`。
+          签名：${SIGNING}。如果显示未公证，第一次打开要在「应用程序」里右键 XiaoNuan →「打开」。
 
           这是开发中的测试版，每次打包都会覆盖；正式版本见 [Releases](https://github.com/${GH_REPO}/releases/latest)。
           EOF

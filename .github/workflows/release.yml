@@ -226,7 +226,7 @@ jobs:
 
           Android 安装时允许「安装未知来源应用」。
 
-          Mac：打开 DMG 把 XiaoNuan 拖进「应用程序」。App 未经 Apple 公证，第一次打开请在「应用程序」里右键 XiaoNuan →「打开」，或执行 \`xattr -dr com.apple.quarantine /Applications/XiaoNuan.app\`。
+          Mac：打开 DMG，把 XiaoNuan 拖进「应用程序」即可（已经过 Apple 公证）。
 
           ## 服务端
 
