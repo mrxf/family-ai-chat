@@ -1,4 +1,4 @@
-# 正式发版流水线：Android APK + 服务端各平台二进制 + 服务端 Docker 镜像，推送 v* tag 时自动创建 GitHub Release。
+# 正式发版流水线：Android APK + macOS DMG + 服务端各平台二进制 + 服务端 Docker 镜像，推送 v* tag 时自动创建 GitHub Release。
 #
 # 触发方式：
 #   - 推送 tag v1.2.3（scripts/release.sh 会自动做）：打包 → 推送镜像到 GHCR → 创建 GitHub Release
@@ -59,6 +59,15 @@ jobs:
     name: Android
     needs: meta
     uses: ./.github/workflows/android.yml
+    with:
+      version: ${{ needs.meta.outputs.version }}
+    secrets: inherit
+
+  # macOS 打包逻辑在 macos.yml（也可以单独手动运行）
+  macos:
+    name: macOS
+    needs: meta
+    uses: ./.github/workflows/macos.yml
     with:
       version: ${{ needs.meta.outputs.version }}
     secrets: inherit
@@ -159,7 +168,7 @@ jobs:
 
   release:
     name: Release
-    needs: [meta, android, server, docker]
+    needs: [meta, android, macos, server, docker]
     if: needs.meta.outputs.release == 'true'
     runs-on: ubuntu-latest
     env:
@@ -208,6 +217,7 @@ jobs:
           |---|---|
           | Android 手机（绝大多数） | \`XiaoNuan_${VERSION}_Android_arm64.apk\` |
           | Android 旧款 32 位手机 | \`XiaoNuan_${VERSION}_Android_armv7.apk\` |
+          | Mac 电脑（Apple 芯片 / Intel，macOS 11+） | \`XiaoNuan_${VERSION}_macOS.dmg\` |
           | 服务端 Linux x86_64（云主机 / 大多数 NAS） | \`nuan-server_${VERSION}_linux_amd64.tar.gz\` |
           | 服务端 Linux ARM64（树莓派 4/5、ARM NAS） | \`nuan-server_${VERSION}_linux_arm64.tar.gz\` |
           | 服务端 macOS（Apple 芯片 / Intel） | \`nuan-server_${VERSION}_darwin_arm64.tar.gz\` / \`darwin_amd64\` |
@@ -215,6 +225,8 @@ jobs:
           | App 自更新描述文件 | \`latest.json\` |
 
           Android 安装时允许「安装未知来源应用」。
+
+          Mac：打开 DMG 把 XiaoNuan 拖进「应用程序」。App 未经 Apple 公证，第一次打开请在「应用程序」里右键 XiaoNuan →「打开」，或执行 \`xattr -dr com.apple.quarantine /Applications/XiaoNuan.app\`。
 
           ## 服务端
 

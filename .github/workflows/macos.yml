@@ -1,0 +1,214 @@
+# macOS 客户端打包（app/，Flutter）
+#
+# 触发方式：
+#   - 手动：Actions 页面 → macOS → Run workflow
+#   - 自动：app/ 有改动推送到 main 时
+#   - 发版：release.yml 推送 v* tag 时调用本流程，DMG 放进正式 Release
+#   PR 不跑（macOS runner 贵，Dart 层的检查 android.yml 已经做了）。
+#
+# 产物：通用二进制（Apple 芯片 + Intel）的 DMG
+#   - 本次运行的 Artifacts
+#   - 手动运行 / 推送到 main 时，同时更新「macOS 测试版」预发布：releases/tag/macos-nightly
+#
+# 签名：仓库 Secrets 配了 MACOS_CERT_P12_BASE64 / MACOS_CERT_PASSWORD（Developer ID Application 证书）时用它签名，
+#       再配上 ASC_KEY_ID / ASC_ISSUER_ID / ASC_KEY_P8_BASE64（App Store Connect API Key）就自动公证，双击即可打开。
+#       都没配时退回 ad-hoc 签名：首次打开要右键 App →「打开」，或 xattr -dr com.apple.quarantine /Applications/XiaoNuan.app
+name: macOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: '发布到「macOS 测试版」预发布页'
+        type: boolean
+        default: true
+      tests:
+        description: '打包前跑 flutter analyze + flutter test'
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - '.github/workflows/macos.yml'
+  workflow_call:
+    inputs:
+      version:
+        description: '正式版本号（由 release.yml 传入）'
+        type: string
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: 3.44.2
+
+jobs:
+  build:
+    name: Build DMG
+    runs-on: macos-latest
+    concurrency:
+      group: macos-${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    outputs:
+      name: ${{ steps.ver.outputs.name }}
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Dependencies
+        run: flutter pub get
+
+      - name: Test
+        if: inputs.tests == true
+        run: |
+          flutter analyze
+          flutter test
+
+      # 版本号规则和 android.yml 一致：正式版 1.2.3，测试版 1.2.3-dev.<运行序号>
+      - name: Version
+        id: ver
+        shell: bash
+        run: |
+          LINE=$(grep -E '^version:' pubspec.yaml)
+          BASE=$(sed -E 's/version:[[:space:]]*([0-9.]+).*/\1/' <<<"$LINE")
+          if [[ -n "${{ inputs.version }}" ]]; then
+            [[ "${{ inputs.version }}" == "$BASE" ]] || { echo "::error::app/pubspec.yaml 的版本 $BASE 和发布版本 ${{ inputs.version }} 不一致"; exit 1; }
+            NAME="$BASE"
+          else
+            NAME="$BASE-dev.${{ github.run_number }}"
+          fi
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "版本：$NAME"
+
+      # App 内版本号直接用 pubspec（CFBundleShortVersionString 不接受 -dev 后缀），测试版序号只体现在文件名上
+      - name: Build
+        run: flutter build macos --release
+
+      # 证书导进一次性钥匙串，job 结束 runner 整个销毁，不用手动清理
+      - name: Signing identity
+        id: sign
+        shell: bash
+        env:
+          P12: ${{ secrets.MACOS_CERT_P12_BASE64 }}
+          P12_PW: ${{ secrets.MACOS_CERT_PASSWORD }}
+        run: |
+          if [[ -z "$P12" ]]; then
+            echo "::warning::没有配置 MACOS_CERT_P12_BASE64，使用 ad-hoc 签名，用户首次打开需要右键「打开」"
+            echo "identity=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          KC="$RUNNER_TEMP/signing.keychain-db"
+          KC_PW=$(uuidgen)
+          echo "$P12" | base64 -d > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$KC_PW" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KC_PW" "$KC"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KC" -P "$P12_PW" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -k "$KC_PW" "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/cert.p12"
+          ID=$(security find-identity -v -p codesigning "$KC" | grep -m1 'Developer ID Application' | sed -E 's/.*"(.*)"/\1/')
+          [[ -n "$ID" ]] || { echo "::error::p12 里没有 Developer ID Application 证书"; exit 1; }
+          echo "identity=$ID" >> "$GITHUB_OUTPUT"
+
+      # 公证要求 hardened runtime + 可信时间戳；工程里是 ad-hoc 签名，这里由内向外重签一遍
+      - name: Package
+        shell: bash
+        env:
+          IDENTITY: ${{ steps.sign.outputs.identity }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          NAME="${{ steps.ver.outputs.name }}"
+          APP=build/macos/Build/Products/Release/XiaoNuan.app
+          OUT="$GITHUB_WORKSPACE/out"
+          DMG="$OUT/XiaoNuan_${NAME}_macOS.dmg"
+          mkdir -p "$OUT"
+          lipo -info "$APP/Contents/MacOS/XiaoNuan"
+          SIGNING="ad-hoc 签名、未公证"
+          if [[ -n "$IDENTITY" ]]; then
+            find "$APP/Contents/Frameworks" -depth \( -name '*.framework' -o -name '*.dylib' \) -print0 |
+              xargs -0 -I{} codesign --force --timestamp --options runtime --sign "$IDENTITY" {}
+            codesign --force --timestamp --options runtime --entitlements macos/Runner/Release.entitlements --sign "$IDENTITY" "$APP"
+            SIGNING="Developer ID 签名、未公证"
+          fi
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          STAGE="$RUNNER_TEMP/dmg"
+          mkdir -p "$STAGE"
+          cp -R "$APP" "$STAGE/"
+          ln -s /Applications "$STAGE/Applications"
+          hdiutil create -volname "小暖" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
+          if [[ -n "$IDENTITY" ]]; then
+            codesign --force --timestamp --sign "$IDENTITY" "$DMG"
+            if [[ -n "$ASC_KEY_P8" ]]; then
+              echo "$ASC_KEY_P8" | base64 -d > "$RUNNER_TEMP/AuthKey.p8"
+              xcrun notarytool submit "$DMG" --key "$RUNNER_TEMP/AuthKey.p8" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" --wait --timeout 30m --output-format json | tee "$RUNNER_TEMP/notary.json"
+              rm "$RUNNER_TEMP/AuthKey.p8"
+              STATUS=$(jq -r .status "$RUNNER_TEMP/notary.json")
+              [[ "$STATUS" == "Accepted" ]] || { echo "::error::公证没通过（$STATUS），用 xcrun notarytool log <id> 看原因"; exit 1; }
+              xcrun stapler staple "$DMG"
+              spctl -a -t open --context context:primary-signature -v "$DMG"
+              SIGNING="Developer ID 签名、已公证"
+            else
+              echo "::warning::没有配置 ASC_KEY_* Secrets，跳过公证"
+            fi
+          fi
+          echo "SIGNING=$SIGNING" >> "$GITHUB_ENV"
+          {
+            echo "## macOS ${NAME}"
+            echo
+            echo "\`XiaoNuan_${NAME}_macOS.dmg\` · $(du -h "$DMG" | cut -f1) · 通用二进制（Apple 芯片 + Intel），${SIGNING}"
+          } >> "$GITHUB_STEP_SUMMARY"
+          ls -lh "$OUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-macos
+          path: out/*
+          if-no-files-found: error
+
+  nightly:
+    name: Publish nightly
+    needs: build
+    if: github.workflow == 'macOS' && ((github.event_name == 'workflow_dispatch' && inputs.publish) || github.event_name == 'push')
+    runs-on: ubuntu-latest
+    concurrency:
+      group: macos-nightly
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist-macos
+          path: out
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NAME: ${{ needs.build.outputs.name }}
+        run: |
+          (cd out && sha256sum * > SHA256SUMS.txt)
+          cat > notes.md <<EOF
+          **小暖 macOS 测试版 ${NAME}** · 提交 \`${GITHUB_SHA::7}\` · $(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M')
+
+          下载 \`XiaoNuan_${NAME}_macOS.dmg\`，打开后把「XiaoNuan」拖进「应用程序」。支持 Apple 芯片和 Intel，macOS 11 及以上。
+
+          没有经过 Apple 公证，第一次打开会提示无法验证开发者：在「应用程序」里右键 XiaoNuan →「打开」→「打开」；
+          或在终端执行 \`xattr -dr com.apple.quarantine /Applications/XiaoNuan.app\`。
+
+          这是开发中的测试版，每次打包都会覆盖；正式版本见 [Releases](https://github.com/${GH_REPO}/releases/latest)。
+          EOF
+          gh release delete macos-nightly --cleanup-tag --yes 2>/dev/null || true
+          gh release create macos-nightly out/* --prerelease --target "$GITHUB_SHA" --title "小暖 macOS 测试版 ${NAME}" --notes-file notes.md
+          echo "### 下载：https://github.com/${GH_REPO}/releases/tag/macos-nightly" >> "$GITHUB_STEP_SUMMARY"
